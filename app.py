@@ -1,15 +1,35 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import sqlite3
+import os
 
 app = Flask(__name__)
 CORS(app)
 
+DATABASE = "logins.db"
+
 
 def connect_db():
-    conn = sqlite3.connect("logins.db")
+    conn = sqlite3.connect(DATABASE, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
+
+
+# create table if it doesn't exist
+def init_db():
+    conn = connect_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS logins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            amount TEXT,
+            password TEXT
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+
+init_db()
 
 
 @app.route("/")
@@ -31,7 +51,7 @@ def login():
 
     cursor.execute(
         "INSERT INTO logins (amount,password) VALUES (?,?)",
-        (amount,password)
+        (amount, password)
     )
 
     conn.commit()
@@ -59,10 +79,6 @@ def get_logins():
 
     return jsonify(results)
 
-
-if __name__ == "__main__":
-    app.run(debug=True)
-import os
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
